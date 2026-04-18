@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>2026 Iran War — Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0d1420;
+    --surface2: #121b28;
+    --border: #1e3a5a;
+    --us: #2196f3;
+    --iran: #e53935;
+    --neutral: #78909c;
+    --gold: #ffc107;
+    --text: #cfd8dc;
+    --text-dim: #607d8b;
+    --green: #00e676;
+    --red-bright: #ff5252;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* SCANLINE EFFECT */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0a1628 0%, #0d2040 50%, #0a1628 100%);
+    border-bottom: 2px solid var(--border);
+    padding: 32px 40px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(33,150,243,0.08) 0%, transparent 70%);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: 20%;
+    width: 400px; height: 200px;
+    background: radial-gradient(circle, rgba(229,57,53,0.06) 0%, transparent 70%);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--us);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(36px, 5vw, 64px);
+    letter-spacing: 3px;
+    line-height: 1;
+    color: #fff;
+  }
+
+  h1 span { color: var(--iran); }
+
+  .header-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+
+  .status-badge {
+    background: rgba(229,57,53,0.15);
+    border: 1px solid var(--iran);
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--iran);
+    letter-spacing: 2px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* STAT CARDS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    padding: 24px 40px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: var(--us); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.us::before { background: var(--us); }
+  .stat-card.iran::before { background: var(--iran); }
+  .stat-card.neutral::before { background: var(--gold); }
+
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 32px;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .stat-card.us .stat-value { color: var(--us); }
+  .stat-card.iran .stat-value { color: var(--iran); }
+  .stat-card.neutral .stat-value { color: var(--gold); }
+
+  .stat-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    padding: 0 40px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .tab {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    cursor: pointer;
+    color: var(--text-dim);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: #fff; border-bottom-color: var(--us); }
+
+  /* PANELS */
+  .panel { display: none; padding: 32px 40px; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .panel-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 28px;
+  }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+
+  .chart-card.full { grid-column: 1 / -1; }
+
+  .chart-card h3 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  canvas { max-height: 320px; }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 32px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--us), var(--iran));
+  }
+
+  .tl-item {
+    position: relative;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: border-color 0.2s;
+  }
+  .tl-item:hover { border-color: var(--us); }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -26px; top: 50%;
+    transform: translateY(-50%);
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    border: 2px solid var(--us);
+  }
+  .tl-item.military::before { border-color: var(--iran); }
+  .tl-item.economic::before { border-color: var(--gold); }
+  .tl-item.diplomatic::before { border-color: var(--green); }
+
+  .tl-date {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .tl-event {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .tl-notes {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .cat-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .cat-military { background: rgba(229,57,53,0.2); color: var(--iran); }
+  .cat-economic { background: rgba(255,193,7,0.2); color: var(--gold); }
+  .cat-diplomatic { background: rgba(0,230,118,0.2); color: var(--green); }
+  .cat-political { background: rgba(120,144,156,0.2); color: var(--neutral); }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,58,90,0.4);
+    color: var(--text);
+    vertical-align: top;
+  }
+  tr:hover td { background: rgba(33,150,243,0.04); }
+
+  .side-us { color: var(--us); font-weight: 600; }
+  .side-iran { color: var(--iran); font-weight: 600; }
+  .side-third { color: var(--neutral); }
+
+  .status-sunk { color: var(--iran); }
+  .status-damaged { color: var(--gold); }
+  .status-destroyed { color: var(--red-bright); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 40px;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 600px) {
+    header, .stats-row, .tabs, .panel { padding-left: 16px; padding-right: 16px; }
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="header-label">// Conflict Analytics Project</div>
+      <h1>2026 <span>IRAN</span> WAR</h1>
+      <div class="header-meta">
+        OPERATION EPIC FURY &nbsp;·&nbsp; FEB 28 – APR 2026 &nbsp;·&nbsp;
+        DATA: WIKIPEDIA · CSIS · BROOKINGS · AL JAZEERA · ATLANTIC COUNCIL
+      </div>
+    </div>
+    <div style="text-align:right; display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+      <div class="status-badge">⬤ &nbsp;ACTIVE CONFLICT</div>
+      <div style="font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--text-dim);">Last updated: Apr 18, 2026</div>
+    </div>
+  </div>
+</header>
+
+<!-- STAT CARDS -->
+<div class="stats-row">
+  <div class="stat-card iran">
+    <div class="stat-label">Iran Killed</div>
+    <div class="stat-value">2,076+</div>
+    <div class="stat-sub">Civilian + Military</div>
+  </div>
+  <div class="stat-card us">
+    <div class="stat-label">US Killed</div>
+    <div class="stat-value">13+</div>
+    <div class="stat-sub">Military personnel</div>
+  </div>
+  <div class="stat-card iran">
+    <div class="stat-label">Iranian Ships Sunk</div>
+    <div class="stat-value">10+</div>
+    <div class="stat-sub">Confirmed by Trump + CENTCOM</div>
+  </div>
+  <div class="stat-card us">
+    <div class="stat-label">US Aircraft Lost</div>
+    <div class="stat-value">32+</div>
+    <div class="stat-sub">Including 24 MQ-9 Reapers</div>
+  </div>
+  <div class="stat-card neutral">
+    <div class="stat-label">Peak Oil Price</div>
+    <div class="stat-value">$128</div>
+    <div class="stat-sub">Per barrel (Apr 2, 2026)</div>
+  </div>
+  <div class="stat-card neutral">
+    <div class="stat-label">Hormuz Throughput</div>
+    <div class="stat-value">−81%</div>
+    <div class="stat-sub">20M → 3.8M bpd</div>
+  </div>
+  <div class="stat-card neutral">
+    <div class="stat-label">US War Cost</div>
+    <div class="stat-value">$11.3B</div>
+    <div class="stat-sub">First 6 days (Pentagon)</div>
+  </div>
+  <div class="stat-card neutral">
+    <div class="stat-label">Global GDP Impact</div>
+    <div class="stat-value">−2.9%</div>
+    <div class="stat-sub">Annualized Q2 2026 (Dallas Fed)</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showPanel('casualties')">Casualties</div>
+  <div class="tab" onclick="showPanel('aircraft')">Aircraft Losses</div>
+  <div class="tab" onclick="showPanel('naval')">Naval Losses</div>
+  <div class="tab" onclick="showPanel('economy')">Economic Impact</div>
+  <div class="tab" onclick="showPanel('infrastructure')">Infrastructure</div>
+  <div class="tab" onclick="showPanel('timeline')">Timeline</div>
+</div>
+
+<!-- ── PANEL: CASUALTIES ──────────────────────────────────────────────────── -->
+<div id="panel-casualties" class="panel active">
+  <div class="panel-title">Human Casualties</div>
+  <div class="panel-sub">// CONFIRMED DEATHS BY COUNTRY — ALL SIDES</div>
+  <div class="charts-grid">
+    <div class="chart-card full">
+      <h3>Deaths by Country</h3>
+      <canvas id="c_casualties"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Distribution by Side</h3>
+      <canvas id="c_casualties_pie"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Killed vs Injured</h3>
+      <canvas id="c_killed_injured"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── PANEL: AIRCRAFT ────────────────────────────────────────────────────── -->
+<div id="panel-aircraft" class="panel">
+  <div class="panel-title">Aircraft Losses</div>
+  <div class="panel-sub">// CONFIRMED SHOOTDOWNS, CRASHES AND GROUND DESTRUCTIONS</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Losses by Side</h3>
+      <canvas id="c_aircraft_side"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Loss Type Breakdown</h3>
+      <canvas id="c_aircraft_type"></canvas>
+    </div>
+    <div class="chart-card full">
+      <h3>Cumulative Losses Over Time</h3>
+      <canvas id="c_aircraft_time"></canvas>
+    </div>
+  </div>
+  <br>
+  <div class="chart-card">
+    <h3>Notable US Aircraft Losses Detail</h3>
+    <table>
+      <tr><th>Aircraft</th><th>Qty</th><th>Loss Type</th><th>Date</th><th>Notes</th></tr>
+      <tr><td>F-15E Strike Eagle</td><td>4</td><td class="status-destroyed">Shot down</td><td>Mar 1 + Apr 3</td><td>3 friendly fire (Kuwait); 1 over western Iran</td></tr>
+      <tr><td>A-10 Thunderbolt II</td><td>1</td><td class="status-destroyed">Shot down</td><td>Apr 3</td><td>Over Strait of Hormuz; pilot rescued</td></tr>
+      <tr><td>E-3 Sentry AWACS</td><td>1</td><td class="status-destroyed">Destroyed</td><td>Mar 27</td><td>Prince Sultan Air Base; Iranian missile strike</td></tr>
+      <tr><td>KC-135 Stratotanker</td><td>1+</td><td class="status-destroyed">Crashed</td><td>Mar 12</td><td>Mid-air collision western Iraq; 6 crew killed</td></tr>
+      <tr><td>MQ-9 Reaper Drone</td><td>24+</td><td class="status-destroyed">Shot down / destroyed</td><td>Ongoing</td><td>9 by Iranian air defense; 1 Jordan; 2 accidents; 8+ Apr 1–9</td></tr>
+      <tr><td>MQ-4C Triton</td><td>1</td><td class="status-destroyed">Crashed</td><td>Apr 9</td><td>Loss of comms at 52,000ft; $238M drone</td></tr>
+      <tr><td>MC-130J Commando II</td><td>2</td><td class="status-destroyed">Destroyed own forces</td><td>Apr 3</td><td>Stuck at makeshift landing site inside Iran</td></tr>
+      <tr><td>UH-60 / HH-60 Helicopters</td><td>3+</td><td class="status-damaged">Damaged</td><td>Mar–Apr</td><td>Hit by Iranian fire during F-15 CSAR mission</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── PANEL: NAVAL ───────────────────────────────────────────────────────── -->
+<div id="panel-naval" class="panel">
+  <div class="panel-title">Naval Losses</div>
+  <div class="panel-sub">// CONFIRMED SHIPS SUNK, DAMAGED OR DESTROYED</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Losses by Side</h3>
+      <canvas id="c_naval_side"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Iranian Ships by Class</h3>
+      <canvas id="c_naval_class"></canvas>
+    </div>
+  </div>
+  <br>
+  <div class="chart-card">
+    <h3>Full Naval Loss Register</h3>
+    <table>
+      <tr><th>Vessel</th><th>Class</th><th>Side</th><th>Status</th><th>Date</th><th>Notes</th></tr>
+      <tr><td>IRIS Alvand</td><td>Vosper Mk5 Frigate</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk</td><td>Feb 28</td><td>Bandar Abbas — Op Epic Fury</td></tr>
+      <tr><td>IRIS Sahand</td><td>Vosper Mk5 Frigate</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk</td><td>Feb 28</td><td>Bandar Abbas — Op Epic Fury</td></tr>
+      <tr><td>IRIS Sabalan</td><td>Vosper Mk5 Frigate</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk</td><td>Feb 28</td><td>Hull breached by precision munitions</td></tr>
+      <tr><td>IRIS Bayandor</td><td>Bayandor corvette</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk</td><td>Feb 28</td><td>Konarak Naval Base</td></tr>
+      <tr><td>IRIS Naghdi</td><td>Bayandor corvette</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk</td><td>Feb 28</td><td>Konarak Naval Base</td></tr>
+      <tr><td>IRIS Jamaran</td><td>Jamaran corvette</td><td class="side-iran">Iran</td><td class="status-sunk">Sinking</td><td>Feb 28</td><td>Chah Bahar pier — CENTCOM confirmed</td></tr>
+      <tr><td>IRGC Vessels ×4</td><td>Fast attack / patrol</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk / Ablaze</td><td>Feb 28</td><td>Bandar Abbas anchorage</td></tr>
+      <tr><td>IRIS Dena</td><td>Moudge-class frigate</td><td class="side-iran">Iran</td><td class="status-sunk">Sunk</td><td>Mar 15</td><td>Sunk by USS Charlotte — first sub kill since Falklands War; 104 killed</td></tr>
+      <tr><td>USS Gerald R. Ford</td><td>Ford-class carrier</td><td class="side-us">US</td><td class="status-damaged">Damaged (non-combat)</td><td>Mar 12</td><td>Laundry fire; sent to Souda Bay for repairs</td></tr>
+      <tr><td>MV Stena Imperative</td><td>US-flagged tanker</td><td class="side-third">Civilian</td><td class="status-damaged">Struck</td><td>Mar 1</td><td>Iranian attack on commercial shipping</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── PANEL: ECONOMY ─────────────────────────────────────────────────────── -->
+<div id="panel-economy" class="panel">
+  <div class="panel-title">Economic Impact</div>
+  <div class="panel-sub">// OIL MARKETS · WAR COSTS · GLOBAL EFFECTS</div>
+  <div class="charts-grid">
+    <div class="chart-card full">
+      <h3>Brent Crude Oil Price — Feb to Apr 2026 (USD/barrel)</h3>
+      <canvas id="c_oil" style="max-height:340px;"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Strait of Hormuz — Oil Throughput (Million bpd)</h3>
+      <canvas id="c_strait"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>US War Cost Estimates (USD Billions)</h3>
+      <canvas id="c_costs"></canvas>
+    </div>
+  </div>
+  <br>
+  <div class="chart-card">
+    <h3>Commodity & Sector Impacts</h3>
+    <table>
+      <tr><th>Commodity / Sector</th><th>Impact</th><th>Notes</th></tr>
+      <tr><td>Brent Crude Oil</td><td class="status-destroyed">+55% in March (peak $128/bbl)</td><td>Largest monthly gain in oil price history</td></tr>
+      <tr><td>US Gas Prices</td><td class="status-destroyed">+$1.16/gallon</td><td>Expected to hit $5.00 if Strait stayed closed</td></tr>
+      <tr><td>Jet Fuel (North America)</td><td class="status-destroyed">+95%</td><td>Airlines raised checked baggage fees</td></tr>
+      <tr><td>LNG (Qatar)</td><td class="status-destroyed">Force majeure declared</td><td>QatarEnergy halted all exports; Europe severely impacted</td></tr>
+      <tr><td>Global Urea / Fertilizer</td><td class="status-destroyed">+35%</td><td>30–35% of global urea normally transits Hormuz</td></tr>
+      <tr><td>Aluminum</td><td class="status-damaged">Disrupted</td><td>9% of world aluminum supply from Gulf</td></tr>
+      <tr><td>Helium</td><td class="status-damaged">Disrupted</td><td>33% of global helium production in Gulf region</td></tr>
+      <tr><td>Shipping (global)</td><td class="status-destroyed">+90% drop in Hormuz traffic</td><td>Firms suspended operations; rerouted around Africa</td></tr>
+      <tr><td>Gulf Food Supply</td><td class="status-destroyed">70% disrupted</td><td>40–120% consumer food price spike in GCC states</td></tr>
+      <tr><td>Global GDP (Q2 2026)</td><td class="status-destroyed">−2.9% annualized</td><td>Dallas Fed estimate; worst energy shock since 1973</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── PANEL: INFRASTRUCTURE ─────────────────────────────────────────────── -->
+<div id="panel-infrastructure" class="panel">
+  <div class="panel-title">Infrastructure Damage</div>
+  <div class="panel-sub">// MILITARY BASES · NUCLEAR SITES · CIVILIAN INFRASTRUCTURE</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Targets by Category</h3>
+      <canvas id="c_infra_cat"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Iranian Strikes by Target Country</h3>
+      <canvas id="c_infra_country"></canvas>
+    </div>
+  </div>
+  <br>
+  <div class="chart-card">
+    <h3>Key Infrastructure Strikes Register</h3>
+    <table>
+      <tr><th>Target</th><th>Type</th><th>Attacker</th><th>Status</th><th>Notes</th></tr>
+      <tr><td>Khamenei Compound, Tehran</td><td>Leadership HQ</td><td class="side-us">US/Israel</td><td class="status-destroyed">Destroyed</td><td>Supreme Leader Khamenei killed in opening strikes</td></tr>
+      <tr><td>Natanz Nuclear Facility</td><td>Nuclear</td><td class="side-us">US/Israel</td><td class="status-destroyed">Heavily damaged</td><td>Further degraded from 2025 strikes</td></tr>
+      <tr><td>Shahid Khondab Heavy Water Complex</td><td>Nuclear</td><td class="side-us">Israel</td><td class="status-damaged">Damaged</td><td>Mar 27; enrichment testing facility</td></tr>
+      <tr><td>Ardakan Yellowcake Plant</td><td>Nuclear</td><td class="side-us">Israel</td><td class="status-damaged">Damaged</td><td>Mar 27; uranium processing</td></tr>
+      <tr><td>Bandar Abbas Naval Base</td><td>Naval base</td><td class="side-us">US/Israel</td><td class="status-destroyed">Heavily damaged</td><td>Multiple ships sunk at dock</td></tr>
+      <tr><td>Al-Jufair Base, Bahrain</td><td>US military base</td><td class="side-iran">Iran</td><td class="status-damaged">Damaged</td><td>2 SATCOM radar domes destroyed by Shahed-2 drones</td></tr>
+      <tr><td>Al-Dhafra Air Base, UAE</td><td>US/UAE military base</td><td class="side-iran">Iran</td><td class="status-damaged">Damaged</td><td>SATCOM area struck; GlobalEye aircraft destroyed</td></tr>
+      <tr><td>Camp Arifjan, Kuwait</td><td>US military base</td><td class="side-iran">Iran</td><td class="status-damaged">Damaged</td><td>3 radar domes destroyed</td></tr>
+      <tr><td>Prince Sultan Air Base, Saudi Arabia</td><td>US military base</td><td class="side-iran">Iran</td><td class="status-damaged">Damaged</td><td>Mar 27; KC-135s damaged; E-3 AWACS destroyed; 15+ injured</td></tr>
+      <tr><td>Gulf Desalination Plants</td><td>Water infrastructure</td><td class="side-iran">Iran</td><td class="status-damaged">Struck</td><td>Supplies 99% drinking water in Kuwait & Qatar; humanitarian crisis</td></tr>
+      <tr><td>Dubai International Airport</td><td>Civilian airport</td><td class="side-iran">Iran</td><td class="status-damaged">Damaged</td><td>Emirates A380 and Saudia A321 hit while parked</td></tr>
+      <tr><td>Tehran Mehrabad Airport</td><td>Airport / military</td><td class="side-us">US/Israel</td><td class="status-damaged">Struck</td><td>Two C-130s and cargo aircraft destroyed</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── PANEL: TIMELINE ────────────────────────────────────────────────────── -->
+<div id="panel-timeline" class="panel">
+  <div class="panel-title">Conflict Timeline</div>
+  <div class="panel-sub">// KEY EVENTS — JUN 2025 TO APR 2026</div>
+  <div class="timeline">
+
+    <div class="tl-item military">
+      <div class="tl-date">JUN 13, 2025</div>
+      <div class="tl-event">Twelve-Day War begins <span class="cat-badge cat-military">MILITARY</span></div>
+      <div class="tl-notes">Israel attacks 100+ Iranian targets using 200+ jets in 5 waves. Kills 30 generals and 9 nuclear scientists (Operation Red Wedding). US later strikes 3 Iranian nuclear sites on Jun 22.</div>
+    </div>
+
+    <div class="tl-item diplomatic">
+      <div class="tl-date">JUN 24, 2025</div>
+      <div class="tl-event">Twelve-Day War ceasefire <span class="cat-badge cat-diplomatic">DIPLOMATIC</span></div>
+      <div class="tl-notes">Israel-Iran ceasefire under US pressure. Iran's nuclear program severely set back. Iran denies claims it shot down two Israeli F-35s during the conflict.</div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-date">JAN 2026</div>
+      <div class="tl-event">Mass protests erupt in Iran <span class="cat-badge cat-political">POLITICAL</span></div>
+      <div class="tl-notes">Largest protests since 1979. Iranian regime kills thousands in crackdown. Treasury Secretary Bessent calls currency collapse Iran's "grand culmination".</div>
+    </div>
+
+    <div class="tl-item military">
+      <div class="tl-date">FEB 28, 2026</div>
+      <div class="tl-event">Operation Epic Fury begins <span class="cat-badge cat-military">MILITARY</span></div>
+      <div class="tl-notes">US and Israel launch coordinated strikes. Supreme Leader Khamenei killed. 9+ Iranian ships sunk. US B-2 stealth bombers deploy. Iran retaliates across 9 countries.</div>
+    </div>
+
+    <div class="tl-item military">
+      <div class="tl-date">MAR 1, 2026</div>
+      <div class="tl-event">Qatar shoots down two Iranian Su-24s <span class="cat-badge cat-military">MILITARY</span></div>
+      <div class="tl-notes">First Iranian aircraft shot down in the conflict. Three US F-15Es lost to Kuwaiti friendly fire. Iran strikes US embassies and bases across the region.</div>
+    </div>
+
+    <div class="tl-item economic">
+      <div class="tl-date">MAR 4, 2026</div>
+      <div class="tl-event">Iran closes Strait of Hormuz <span class="cat-badge cat-economic">ECONOMIC</span></div>
+      <div class="tl-notes">20M barrels/day halted. IEA calls it "greatest global energy security challenge in history." Gulf food imports disrupted 70%. Desalination plants targeted.</div>
+    </div>
+
+    <div class="tl-item economic">
+      <div class="tl-date">MAR 8, 2026</div>
+      <div class="tl-event">Oil crosses $100/barrel <span class="cat-badge cat-economic">ECONOMIC</span></div>
+      <div class="tl-notes">First time in 4 years. Gulf oil production drops 10M+ bpd. March 2026 becomes the largest monthly oil price gain in history.</div>
+    </div>
+
+    <div class="tl-item military">
+      <div class="tl-date">MAR 15, 2026</div>
+      <div class="tl-event">IRIS Dena sunk by USS Charlotte <span class="cat-badge cat-military">MILITARY</span></div>
+      <div class="tl-notes">First ship sunk by submarine since Falklands War. First American submarine kill since WWII. 104 Iranians killed, 32 injured. Frigate was returning from Indian Ocean exercises.</div>
+    </div>
+
+    <div class="tl-item military">
+      <div class="tl-date">APR 2–3, 2026</div>
+      <div class="tl-event">Oil peaks at $128; F-15E and A-10 lost <span class="cat-badge cat-military">MILITARY</span></div>
+      <div class="tl-notes">Brent crude hits intraday high of $128. F-15E shot down over western Iran; both crew eventually rescued. A-10 also lost same day. Two MC-130Js destroyed inside Iran.</div>
+    </div>
+
+    <div class="tl-item diplomatic">
+      <div class="tl-date">APR 7–8, 2026</div>
+      <div class="tl-event">Pakistan-brokered ceasefire <span class="cat-badge cat-diplomatic">DIPLOMATIC</span></div>
+      <div class="tl-notes">Trump agrees to suspend attacks; Iran to reopen Strait. China urged Khamenei's successor to accept. Trump had posted "a whole civilization will die tonight" hours before deal.</div>
+    </div>
+
+    <div class="tl-item diplomatic">
+      <div class="tl-date">APR 11–12, 2026</div>
+      <div class="tl-event">Islamabad Talks collapse <span class="cat-badge cat-diplomatic">DIPLOMATIC</span></div>
+      <div class="tl-notes">JD Vance leads US delegation. 20+ hour negotiations. US demands 20-year nuclear suspension; Iran offers 5 years. No agreement reached.</div>
+    </div>
+
+    <div class="tl-item military">
+      <div class="tl-date">APR 13, 2026</div>
+      <div class="tl-event">US naval blockade of Iranian ports <span class="cat-badge cat-military">MILITARY</span></div>
+      <div class="tl-notes">Operation Economic Fury. 10,000+ US personnel. All maritime traffic into/out of Iranian ports blocked. 8 oil tankers intercepted; all complied without boarding.</div>
+    </div>
+
+    <div class="tl-item economic">
+      <div class="tl-date">APR 17, 2026</div>
+      <div class="tl-event">Strait partially reopens <span class="cat-badge cat-economic">ECONOMIC</span></div>
+      <div class="tl-notes">Iran selectively allows passage — 3.8M bpd vs 20M pre-war. China, Turkey, Pakistan, India get bilateral deals. US naval blockade on Iranian ports remains active.</div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  2026 IRAN WAR ANALYTICS &nbsp;·&nbsp; GITHUB DATA PROJECT &nbsp;·&nbsp;
+  SOURCES: WIKIPEDIA · CSIS · BROOKINGS · ATLANTIC COUNCIL · AL JAZEERA · CONGRESS.GOV · DALLAS FED &nbsp;·&nbsp;
+  DATA MAY BE INCOMPLETE — CONFLICT ONGOING
+</footer>
+
+<script>
+// ── CHART DEFAULTS ────────────────────────────────────────────────────────────
+Chart.defaults.color = '#607d8b';
+Chart.defaults.borderColor = '#1e3a5a';
+Chart.defaults.font.family = "'Share Tech Mono', monospace";
+
+const US    = '#2196f3';
+const IRAN  = '#e53935';
+const GOLD  = '#ffc107';
+const NEUT  = '#78909c';
+const GREEN = '#00e676';
+
+function gridOpts() {
+  return { color: 'rgba(30,58,90,0.6)', drawBorder: false };
+}
+function baseScales() {
+  return {
+    x: { grid: gridOpts(), ticks: { color: '#607d8b' } },
+    y: { grid: gridOpts(), ticks: { color: '#607d8b' } },
+  };
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── 1. CASUALTIES BAR ─────────────────────────────────────────────────────────
+new Chart(document.getElementById('c_casualties'), {
+  type: 'bar',
+  data: {
+    labels: ['Iran', 'Lebanon (Hezbollah/civilians)', 'Iraq (PMF)', 'Israel', 'Gulf States', 'United States'],
+    datasets: [{
+      label: 'Confirmed Killed',
+      data: [2076, 2000, 118, 26, 28, 13],
+      backgroundColor: [IRAN, '#b71c1c', '#c62828', '#1565c0', NEUT, US],
+      borderRadius: 3,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: gridOpts(), ticks: { color: '#607d8b' } },
+      y: { grid: { display: false }, ticks: { color: '#cfd8dc', font: { size: 11 } } },
+    },
+  }
+});
+
+// ── 2. CASUALTIES PIE ─────────────────────────────────────────────────────────
+new Chart(document.getElementById('c_casualties_pie'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Iran + Proxies', 'US/Coalition', 'Third Parties'],
+    datasets: [{
+      data: [4194, 39, 175],
+      backgroundColor: [IRAN, US, NEUT],
+      borderColor: '#0d1420',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { padding: 16, color: '#cfd8dc' } } }
+  }
+});
+
+// ── 3. KILLED vs INJURED ──────────────────────────────────────────────────────
+new Chart(document.getElementById('c_killed_injured'), {
+  type: 'bar',
+  data: {
+    labels: ['Iran', 'US', 'Iraq', 'Israel'],
+    datasets: [
+      { label: 'Killed', data: [2076, 13, 118, 26], backgroundColor: IRAN, borderRadius: 3 },
+      { label: 'Injured', data: [700, 140, 200, 120], backgroundColor: US, borderRadius: 3 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#cfd8dc', padding: 12 } } },
+    scales: baseScales(),
+  }
+});
+
+// ── 4. AIRCRAFT SIDE PIE ──────────────────────────────────────────────────────
+new Chart(document.getElementById('c_aircraft_side'), {
+  type: 'doughnut',
+  data: {
+    labels: ['US/Coalition', 'Iran', 'UAE'],
+    datasets: [{
+      data: [47, 26, 1],
+      backgroundColor: [US, IRAN, GOLD],
+      borderColor: '#0d1420',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#cfd8dc', padding: 16 } },
+      tooltip: {
+        callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} aircraft` }
+      }
+    }
+  }
+});
+
+// ── 5. AIRCRAFT LOSS TYPE ─────────────────────────────────────────────────────
+new Chart(document.getElementById('c_aircraft_type'), {
+  type: 'bar',
+  data: {
+    labels: ['Shot Down', 'Destroyed on Ground', 'Crashed / Accident', 'Damaged'],
+    datasets: [
+      { label: 'US/Coalition', data: [9, 12, 3, 8], backgroundColor: US, borderRadius: 3 },
+      { label: 'Iran', data: [2, 22, 0, 2], backgroundColor: IRAN, borderRadius: 3 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#cfd8dc', padding: 12 } } },
+    scales: baseScales(),
+  }
+});
+
+// ── 6. AIRCRAFT CUMULATIVE TIMELINE ──────────────────────────────────────────
+const aircraftDates = ['Feb 28','Mar 1','Mar 2','Mar 12','Mar 19','Mar 20','Mar 27','Apr 1','Apr 3','Apr 6','Apr 9'];
+const usCumul = [0, 3, 3, 5, 17, 18, 22, 30, 35, 37, 38];
+const iranCumul = [1, 5, 13, 13, 13, 13, 13, 13, 13, 17, 17];
+
+new Chart(document.getElementById('c_aircraft_time'), {
+  type: 'line',
+  data: {
+    labels: aircraftDates,
+    datasets: [
+      {
+        label: 'US/Coalition Losses',
+        data: usCumul,
+        borderColor: US,
+        backgroundColor: 'rgba(33,150,243,0.08)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 5,
+        pointBackgroundColor: US,
+        borderWidth: 2.5,
+      },
+      {
+        label: 'Iran Losses',
+        data: iranCumul,
+        borderColor: IRAN,
+        backgroundColor: 'rgba(229,57,53,0.08)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 5,
+        pointBackgroundColor: IRAN,
+        borderWidth: 2.5,
+      },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#cfd8dc', padding: 16 } } },
+    scales: baseScales(),
+  }
+});
+
+// ── 7. NAVAL SIDE ─────────────────────────────────────────────────────────────
+new Chart(document.getElementById('c_naval_side'), {
+  type: 'bar',
+  data: {
+    labels: ['Iran', 'US/Coalition', 'Civilian (Third Party)'],
+    datasets: [
+      { label: 'Sunk', data: [10, 0, 0], backgroundColor: IRAN, borderRadius: 3 },
+      { label: 'Damaged / Ablaze', data: [1, 1, 2], backgroundColor: GOLD, borderRadius: 3 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#cfd8dc', padding: 12 } } },
+    scales: { ...baseScales(), x: { ...baseScales().x, stacked: false } },
+  }
+});
+
+// ── 8. NAVAL CLASS ────────────────────────────────────────────────────────────
+new Chart(document.getElementById('c_naval_class'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Vosper Mk5 Frigate', 'Bayandor Corvette', 'Jamaran Corvette', 'Moudge Frigate', 'IRGC Fast Attack / Patrol'],
+    datasets: [{
+      data: [3, 2, 1, 1, 4],
+      backgroundColor: ['#c62828','#e53935','#ef5350','#ff5252','#b71c1c'],
+      borderColor: '#0d1420',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { color: '#cfd8dc', padding: 10, font: { size: 10 } } } }
+  }
+});
+
+// ── 9. OIL PRICE ──────────────────────────────────────────────────────────────
+const oilLabels = ['Feb 28','Mar 1','Mar 4','Mar 8','Mar 15','Mar 28','Apr 2','Apr 8','Apr 17'];
+const oilData   = [72.48, 80, 85, 100, 108, 118, 128, 93, 93];
+
+const oilCtx = document.getElementById('c_oil');
+new Chart(oilCtx, {
+  type: 'line',
+  data: {
+    labels: oilLabels,
+    datasets: [{
+      label: 'Brent Crude (USD/bbl)',
+      data: oilData,
+      borderColor: GOLD,
+      backgroundColor: 'rgba(255,193,7,0.08)',
+      fill: true,
+      tension: 0.4,
+      pointRadius: 6,
+      pointBackgroundColor: oilData.map(v => v >= 120 ? '#ff5252' : v >= 100 ? GOLD : '#4fc3f7'),
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#cfd8dc' } },
+      annotation: {
+        annotations: {
+          line100: {
+            type: 'line',
+            yMin: 100, yMax: 100,
+            borderColor: '#ff5252',
+            borderWidth: 1.5,
+            borderDash: [5, 5],
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: gridOpts(), ticks: { color: '#607d8b' } },
+      y: {
+        grid: gridOpts(),
+        ticks: {
+          color: '#607d8b',
+          callback: v => '$' + v,
+        },
+        min: 60,
+      },
+    },
+  }
+});
+
+// ── 10. STRAIT THROUGHPUT ─────────────────────────────────────────────────────
+new Chart(document.getElementById('c_strait'), {
+  type: 'bar',
+  data: {
+    labels: ['Pre-war', 'Mar 4 (Closed)', 'Mar 12', 'Apr 8 (Ceasefire)', 'Apr 17 (Partial)'],
+    datasets: [{
+      label: 'Million bpd',
+      data: [20, 5, 2, 4, 3.8],
+      backgroundColor: [US, IRAN, IRAN, GOLD, GOLD],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#607d8b', font: { size: 10 } } },
+      y: {
+        grid: gridOpts(),
+        ticks: { color: '#607d8b', callback: v => v + 'M' },
+        max: 22,
+      }
+    }
+  }
+});
+
+// ── 11. US WAR COSTS ──────────────────────────────────────────────────────────
+new Chart(document.getElementById('c_costs'), {
+  type: 'bar',
+  data: {
+    labels: ['First 100hrs\n(CSIS)', 'First 6 days\n(Pentagon)', 'Direct Low\n(Penn Wharton)', 'Direct High\n(Penn Wharton)', 'Economic Impact\n(Penn Wharton)'],
+    datasets: [{
+      label: 'USD Billions',
+      data: [3.7, 11.3, 40, 95, 210],
+      backgroundColor: ['#1565c0','#1976d2','#e65100','#c62828','#b71c1c'],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y + 'B' } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#607d8b', font: { size: 9 } } },
+      y: { grid: gridOpts(), ticks: { color: '#607d8b', callback: v => '$' + v + 'B' } }
+    }
+  }
+});
+
+// ── 12. INFRA BY CATEGORY ─────────────────────────────────────────────────────
+new Chart(document.getElementById('c_infra_cat'), {
+  type: 'bar',
+  data: {
+    labels: ['US Military Base', 'Nuclear', 'Naval Base', 'Airport', 'Water Infrastructure', 'Leadership HQ', 'Civilian Commercial'],
+    datasets: [
+      { label: 'Iran striking', data: [5, 0, 0, 1, 1, 0, 1], backgroundColor: IRAN, borderRadius: 3 },
+      { label: 'US/Israel striking', data: [0, 4, 2, 2, 0, 1, 0], backgroundColor: US, borderRadius: 3 },
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { labels: { color: '#cfd8dc', padding: 12 } } },
+    scales: {
+      x: { grid: gridOpts(), ticks: { color: '#607d8b' } },
+      y: { grid: { display: false }, ticks: { color: '#cfd8dc', font: { size: 10 } } },
+    }
+  }
+});
+
+// ── 13. IRAN STRIKES BY COUNTRY ───────────────────────────────────────────────
+new Chart(document.getElementById('c_infra_country'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Saudi Arabia','Kuwait','Bahrain','UAE','Iraq','Qatar','Iran (US/Israel)','Azerbaijan'],
+    datasets: [{
+      data: [2, 3, 1, 1, 2, 1, 8, 1],
+      backgroundColor: [IRAN, '#c62828','#b71c1c','#ef5350','#e53935','#ff1744','#2196f3','#78909c'],
+      borderColor: '#0d1420',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { color: '#cfd8dc', padding: 8, font: { size: 10 } } } }
+  }
+});
+</script>
+</body>
+</html>
